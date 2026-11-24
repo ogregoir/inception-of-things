@@ -1,0 +1,41 @@
+
+LOGIN = "ogregoir"
+MEMORY = 1024
+CPUS = 1
+
+Vagrant.configure("2") do |config|
+
+  config.vm.box = "NOM_DE_TA_BOX"
+  config.vm.box_url = "URL_OFFICIELLE_DE_TA_BOX"
+
+  config.vm.define "#{LOGIN}S" do |server|
+    server.vm.hostname = "#{LOGIN}S"
+
+    server.vm.network "private_network",
+      ip: "192.168.56.110"
+
+    server.vm.provider "virtualbox" do |vb|
+      vb.name = "#{LOGIN}S"
+      vb.memory = MEMORY
+      vb.cpus = CPUS
+    end
+    server.vm.provision "shell",
+      path: "scripts/install_k3s_server.sh"
+  end
+
+  config.vm.define "#{LOGIN}SW" do |worker|
+    worker.vm.hostname = "#{LOGIN}SW"
+
+    worker.vm.network "private_network",
+      ip: "192.168.56.111"
+
+    worker.vm.provider "virtualbox" do |vb|
+      vb.name = "#{LOGIN}SW"
+      vb.memory = MEMORY
+      vb.cpus = CPUS
+    end
+    worker.vm.provision "shell",
+      path: "scripts/install_k3s_worker.sh"
+  end
+
+end
