@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +16,6 @@ spec:
     spec:
       containers:
         - name: ogregoir-playground
-          image: ogregoir42/playground:v1
+          image: wil42/playground:v1
           ports:
             - containerPort: 8888
