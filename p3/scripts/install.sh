@@ -27,13 +27,6 @@ RED='\033[0;31m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo -e "${GREEN}========================================${NC}"
-echo -e "${GREEN}       INCEPTION OF THINGS - P3${NC}"
-echo -e "${GREEN}========================================${NC}"
-
-# ==========================================
-# CHECK PROJECT FILES
-# ==========================================
 
 if [ ! -f "p3/confs/deployment.yaml" ] || [ ! -f "p3/confs/service.yaml" ]; then
     echo -e "${RED}Error: Kubernetes configuration files not found.${NC}"
@@ -41,18 +34,10 @@ if [ ! -f "p3/confs/deployment.yaml" ] || [ ! -f "p3/confs/service.yaml" ]; then
     exit 1
 fi
 
-# ==========================================
-# INSTALL DEPENDENCIES
-# ==========================================
-
 echo -e "\n${YELLOW}[1/7] Installing dependencies...${NC}"
 
 sudo apt-get update
 sudo apt-get install -y curl wget git ca-certificates
-
-# ==========================================
-# INSTALL DOCKER
-# ==========================================
 
 echo -e "\n${YELLOW}[2/7] Checking Docker...${NC}"
 
@@ -71,10 +56,6 @@ fi
 
 docker --version
 
-# ==========================================
-# INSTALL KUBECTL
-# ==========================================
-
 echo -e "\n${YELLOW}[3/7] Checking kubectl...${NC}"
 
 if ! command -v kubectl >/dev/null 2>&1; then
@@ -85,9 +66,6 @@ fi
 
 kubectl version --client
 
-# ==========================================
-# INSTALL K3D
-# ==========================================
 
 echo -e "\n${YELLOW}[4/7] Checking k3d...${NC}"
 
@@ -96,10 +74,6 @@ if ! command -v k3d >/dev/null 2>&1; then
 fi
 
 k3d version
-
-# ==========================================
-# CREATE K3D CLUSTER
-# ==========================================
 
 echo -e "\n${YELLOW}[5/7] Checking K3d cluster...${NC}"
 
@@ -113,16 +87,9 @@ kubectl config use-context "k3d-$CLUSTER_NAME"
 
 kubectl wait --for=condition=Ready nodes --all --timeout=120s
 
-# ==========================================
-# CREATE NAMESPACES
-# ==========================================
 
 kubectl create namespace "$ARGOCD_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 kubectl create namespace "$APP_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-
-# ==========================================
-# INSTALL ARGO CD
-# ==========================================
 
 echo -e "\n${YELLOW}[6/7] Installing Argo CD...${NC}"
 
@@ -133,10 +100,6 @@ echo "Waiting for Argo CD pods..."
 
 kubectl wait --for=condition=Ready pods \
     --all -n "$ARGOCD_NAMESPACE" --timeout=300s
-
-# ==========================================
-# CREATE ARGO CD APPLICATION
-# ==========================================
 
 echo -e "\n${YELLOW}[7/7] Creating Argo CD application...${NC}"
 
@@ -163,13 +126,9 @@ spec:
       - CreateNamespace=true
 EOF
 
-# Force Argo CD to refresh the Git repository
 kubectl annotate application "$APP_NAME" -n "$ARGOCD_NAMESPACE" \
     argocd.argoproj.io/refresh=hard --overwrite
 
-# ==========================================
-# WAIT FOR SYNCHRONIZATION
-# ==========================================
 
 echo -e "\n${YELLOW}Waiting for application synchronization...${NC}"
 
@@ -189,23 +148,11 @@ for i in $(seq 1 60); do
     sleep 5
 done
 
-# ==========================================
-# FINAL STATUS
-# ==========================================
-
-echo ""
-echo -e "${GREEN}========================================${NC}"
-echo -e "${GREEN}          INSTALLATION STATUS${NC}"
-echo -e "${GREEN}========================================${NC}"
-
 kubectl get application "$APP_NAME" -n "$ARGOCD_NAMESPACE"
 kubectl get pods -n "$APP_NAMESPACE"
 kubectl get deployments -n "$APP_NAMESPACE"
 kubectl get services -n "$APP_NAMESPACE"
 
-# ==========================================
-# ARGO CD LOGIN INFORMATION
-# ==========================================
 
 echo ""
 echo -e "${GREEN}========================================${NC}"
